@@ -1,0 +1,99 @@
+// All SQL lives here. It runs on any SQLite handle, so tests can use an in-memory database.
+import type { Database } from '@sqlite.org/sqlite-wasm'
+
+const MIGRATIONS = [
+  `CREATE TABLE contacts (
+     id TEXT PRIMARY KEY, business_id TEXT NOT NULL,
+     type TEXT NOT NULL CHECK (type IN ('customer','supplier','both')),
+     name TEXT NOT NULL CHECK (trim(name) <> ''), phone TEXT, notes TEXT,
+     credit_limit_pesewas INTEGER,
+     created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT,
+     sync_status TEXT NOT NULL DEFAULT 'pending');
+   CREATE TABLE transactions (
+     id TEXT PRIMARY KEY, client_uuid TEXT NOT NULL UNIQUE, business_id TEXT NOT NULL,
+     contact_id TEXT NOT NULL REFERENCES contacts(id),
+     direction TEXT NOT NULL CHECK (direction IN
+       ('credit_given','payment_received','credit_taken','payment_made')),
+     amount_pesewas INTEGER NOT NULL CHECK (typeof(amount_pesewas) = 'integer' AND amount_pesewas > 0),
+     channel TEXT CHECK (channel IN ('cash','momo','bank')),
+     note TEXT, promised_due_date TEXT,
+     is_voided INTEGER NOT NULL DEFAULT 0, void_reason TEXT,
+     occurred_at TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+     sync_status TEXT NOT NULL DEFAULT 'pending');
+   CREATE TRIGGER no_delete BEFORE DELETE ON transactions
+     BEGIN SELECT RAISE(ABORT, 'transactions are never deleted'); END;
+   CREATE TRIGGER no_rewrite BEFORE UPDATE OF amount_pesewas, direction, contact_id, occurred_at
+     ON transactions BEGIN SELECT RAISE(ABORT, 'void the entry instead'); END;`,
+]
+
+const BUSINESS = 'local' // replaced by the cloud shop id in Step 6
+
+export function migrate(db: Database) {
+  db.exec('PRAGMA foreign_keys = ON')
+  const version = Number(db.selectValue('PRAGMA user_version'))
+  MIGRATIONS.slice(version).forEach((sql, i) => {
+    db.transaction(() => {
+      db.exec(sql)
+      db.exec(`PRAGMA user_version = ${version + i + 1}`)
+    })
+  })
+}
+
+export function addContact(db: Database, name: string, type: 'customer' | 'supplier' | 'both') {
+  const id = crypto.randomUUID()
+  const now = new Date().toISOString()
+  db.exec({
+    sql: `INSERT INTO contacts (id, business_id, type, name, created_at, updated_at)
+          VALUES (?,?,?,?,?,?)`,
+    bind: [id, BUSINESS, type, name, now, now],
+  })
+  return id
+}
+
+export type Direction = 'credit_given' | 'payment_received' | 'credit_taken' | 'payment_made'
+
+export function addEntry(db: Database, contactId: string, direction: Direction, pesewas: number) {
+  const id = crypto.randomUUID()
+  const now = new Date().toISOString()
+  db.exec({
+    sql: `INSERT INTO transactions (id, client_uuid, business_id, contact_id, direction,
+          amount_pesewas, occurred_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
+    bind: [id, crypto.randomUUID(), BUSINESS, contactId, direction, pesewas, now, now, now],
+  })
+  return id
+}
+
+export function voidEntry(db: Database, id: string, reason: string) {
+  db.exec({
+    sql: `UPDATE transactions SET is_voided = 1, void_reason = ?, updated_at = ?,
+          sync_status = 'pending' WHERE id = ?`,
+    bind: [reason, new Date().toISOString(), id],
+  })
+}
+
+// Balances are per contact first, so one person's overpayment never hides another's debt.
+export function totals(db: Database) {
+  const sum = (plus: Direction, minus: Direction) =>
+    Number(
+      db.selectValue(
+        `SELECT COALESCE(SUM(MAX(balance, 0)), 0) FROM (
+           SELECT SUM(CASE direction WHEN ? THEN amount_pesewas WHEN ? THEN -amount_pesewas
+                      ELSE 0 END) AS balance
+           FROM transactions WHERE is_voided = 0 GROUP BY contact_id)`,
+        [plus, minus],
+      ),
+    )
+  return {
+    owedToYou: sum('credit_given', 'payment_received'),
+    youOwe: sum('credit_taken', 'payment_made'),
+  }
+}
+
+export function addSampleData(db: Database) {
+  db.transaction(() => {
+    const ama = addContact(db, 'Ama (sample)', 'customer')
+    addEntry(db, ama, 'credit_given', 15000)
+    addEntry(db, ama, 'payment_received', 5000)
+    addEntry(db, addContact(db, 'Kofi Supplies (sample)', 'supplier'), 'credit_taken', 30000)
+  })
+}

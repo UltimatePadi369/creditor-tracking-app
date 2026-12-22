@@ -5,11 +5,15 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  optimizeDeps: { exclude: ['@sqlite.org/sqlite-wasm'] },
+  worker: { format: 'es' },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // .wasm is the database engine; without it the app cannot open offline.
+      workbox: { globPatterns: ['**/*.{js,css,html,wasm,png,svg}'] },
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Credit Book',
