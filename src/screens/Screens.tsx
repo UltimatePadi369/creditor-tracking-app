@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { formatGhs } from '../lib/money'
+import { chaseList } from '../lib/chase'
+import { whatsappLink } from '../lib/whatsapp'
 import { AddEntry } from './AddEntry'
 import { Ledger } from './Ledger'
 import { send, useLedger } from '../db/useLedger'
@@ -24,7 +26,8 @@ function Total({ label, colour, value }: { label: string; colour: string; value?
 }
 
 function Chase() {
-  const { totals, error } = useLedger()
+  const { totals, error, contacts = [], entries = [] } = useLedger()
+  const due = chaseList(contacts, entries)
   return (
     <>
       {error && (
@@ -37,7 +40,25 @@ function Chase() {
         <Total label="You are owed" colour="text-got" value={totals?.owedToYou} />
         <Total label="You owe" colour="text-margin" value={totals?.youOwe} />
       </dl>
-      <Empty title="Who to chase today">The chase list is not built yet.</Empty>
+      <h2 className="text-2xl font-bold">Who to chase today</h2>
+      {due.length === 0 && <p className="mt-2 text-muted">Nobody owes you right now.</p>}
+      <ul>
+        {due.map(({ contact, date, daysLate }) => (
+          <li key={contact.id} className="border-b border-rule py-3">
+            <a href={`#ledger/${contact.id}`} className="flex justify-between font-bold">
+              <span>{contact.name}</span>
+              <span>{formatGhs(contact.theyOwe)}</span>
+            </a>
+            <span className={`text-sm ${daysLate > 0 ? 'text-margin' : 'text-muted'}`}>
+              {daysLate > 0 ? `${daysLate} days overdue` : daysLate === 0 ? 'Due today' : `Due ${date}`}
+            </span>
+            <a className="block py-2 underline" target="_blank" rel="noreferrer"
+              href={whatsappLink(contact.phone, `Hello ${contact.name}, a friendly reminder that your balance is ${formatGhs(contact.theyOwe)}. Thank you.`)}>
+              Remind on WhatsApp
+            </a>
+          </li>
+        ))}
+      </ul>
       {import.meta.env.DEV && (
         <button type="button" onClick={() => send({ op: 'sample' })} className="mt-4 border border-ink px-4 py-3">
           Add sample data

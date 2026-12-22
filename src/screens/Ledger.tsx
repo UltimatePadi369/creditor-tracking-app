@@ -3,6 +3,8 @@ import { send, useLedger } from '../db/useLedger'
 import { useDetailId } from '../hooks/useTab'
 import { formatGhs } from '../lib/money'
 import type { Contact, Entry } from '../db/ledger'
+import { savePdf } from '../lib/pdf'
+import { whatsappLink } from '../lib/whatsapp'
 import { LABELS } from '../lib/labels'
 
 function balance(c: Contact) {
@@ -12,7 +14,9 @@ function balance(c: Contact) {
   return lines.join(' · ') || 'Settled'
 }
 
-function Row({ entry }: { entry: Entry }) {
+function Row({ entry, contact }: { entry: Entry; contact: Contact }) {
+  const paid = entry.direction === 'payment_received'
+  const confirm = paid || entry.direction === 'credit_given'
   const [voiding, setVoiding] = useState(false)
   const [reason, setReason] = useState('')
   return (
@@ -41,7 +45,16 @@ function Row({ entry }: { entry: Entry }) {
           <button type="button" onClick={() => setVoiding(false)}>Cancel</button>
         </span>
       ) : (
-        <button type="button" onClick={() => setVoiding(true)} className="py-2 text-sm underline">Void</button>
+        <span className="flex gap-4 py-2 text-sm underline">
+          {confirm && (
+            <a target="_blank" rel="noreferrer" href={whatsappLink(contact.phone,
+              `Hello ${contact.name}, ${paid ? 'we received your payment of' : 'we recorded credit of'} ${formatGhs(entry.amount_pesewas)}. Thank you.`)}>
+              Send confirmation
+            </a>
+          )}
+          <button type="button" onClick={() => savePdf('Receipt', contact, [entry])} className="underline">Receipt PDF</button>
+          <button type="button" onClick={() => setVoiding(true)} className="underline">Void</button>
+        </span>
       )}
     </li>
   )
@@ -59,7 +72,11 @@ export function Ledger() {
         <h2 className="mt-2 text-2xl font-bold">{contact.name}</h2>
         <p className="text-muted">{contact.phone}</p>
         <p className="my-2 font-bold">{balance(contact)}</p>
-        <ul>{entries.filter((e) => e.contact_id === id).map((e) => <Row key={e.id} entry={e} />)}</ul>
+        <button type="button" className="border border-ink px-4 py-2"
+          onClick={() => savePdf('Statement', contact, entries.filter((e) => e.contact_id === id))}>
+          Statement PDF
+        </button>
+        <ul>{entries.filter((e) => e.contact_id === id).map((e) => <Row key={e.id} entry={e} contact={contact} />)}</ul>
       </>
     )
   }
