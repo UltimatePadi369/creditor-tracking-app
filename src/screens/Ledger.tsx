@@ -5,6 +5,7 @@ import { formatGhs } from '../lib/money'
 import type { Contact, Entry } from '../db/ledger'
 import { Preview } from './Preview'
 import { whatsappLink } from '../lib/whatsapp'
+import { parseGhsToPesewas } from '../lib/money'
 import { LABELS } from '../lib/labels'
 
 function balance(c: Contact) {
@@ -12,6 +13,28 @@ function balance(c: Contact) {
   if (c.theyOwe) lines.push(c.theyOwe > 0 ? `Owes you ${formatGhs(c.theyOwe)}` : `Paid ahead ${formatGhs(-c.theyOwe)}`)
   if (c.youOwe) lines.push(c.youOwe > 0 ? `You owe ${formatGhs(c.youOwe)}` : `You paid ahead ${formatGhs(-c.youOwe)}`)
   return lines.join(' · ') || 'Settled'
+}
+
+function Limit({ contact }: { contact: Contact }) {
+  const saved = contact.credit_limit_pesewas
+  const [value, setValue] = useState(saved ? (saved / 100).toFixed(2) : '')
+  const [message, setMessage] = useState('')
+  function save() {
+    const pesewas = value.trim() ? parseGhsToPesewas(value) : null
+    if (value.trim() && !pesewas) return setMessage('Enter an amount above zero, or leave it empty')
+    send({ op: 'limit', contactId: contact.id, pesewas }).then(
+      () => setMessage('Saved'), () => setMessage('Not saved'))
+  }
+  return (
+    <div className="my-3">
+      <label className="text-sm">Credit limit (GHS)
+        <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)}
+          className="ml-2 w-28 border border-rule p-2" />
+      </label>
+      <button type="button" onClick={save} className="ml-2 underline">Save</button>
+      <p role="alert" className="text-sm">{message}</p>
+    </div>
+  )
 }
 
 function Row({ entry, contact }: { entry: Entry; contact: Contact }) {
@@ -79,6 +102,7 @@ export function Ledger() {
           onClick={() => setStatement(true)}>
           Statement
         </button>
+        <Limit key={contact.id} contact={contact} />
         {statement && (
           <Preview kind="Statement" contact={contact} onClose={() => setStatement(false)}
             entries={entries.filter((e) => e.contact_id === id)} />

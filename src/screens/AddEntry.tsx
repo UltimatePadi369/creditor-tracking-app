@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useDetailId } from '../hooks/useTab'
 import { send, useLedger } from '../db/useLedger'
 import type { Direction } from '../db/ledger'
 import { parseGhsToPesewas } from '../lib/money'
@@ -8,7 +9,9 @@ const field = 'mt-1 block w-full border border-rule bg-white p-3'
 
 export function AddEntry() {
   const { contacts = [] } = useLedger()
-  const [contactId, setContactId] = useState('')
+  const preset = useDetailId() // set by 'Record payment'
+  const [contactId, setContactId] = useState(preset ?? '')
+  const [direction, setDirection] = useState<Direction>(preset ? 'payment_received' : 'credit_given')
   const [message, setMessage] = useState('')
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -22,7 +25,7 @@ export function AddEntry() {
     try {
       await send({
         op: 'entry', contactId, pesewas, name: text('name'), phone: text('phone'),
-        direction: text('direction') as Direction, note: text('note'), due: text('due'),
+        direction, note: text('note'), due: text('due'), channel: text('channel'),
       })
       form.reset()
       setContactId('')
@@ -36,7 +39,7 @@ export function AddEntry() {
     <form onSubmit={save} className="space-y-4">
       <h2 className="text-2xl font-bold">Add an entry</h2>
       <label className="block">What happened
-        <select name="direction" className={field}>
+        <select value={direction} onChange={(e) => setDirection(e.target.value as Direction)} className={field}>
           {Object.entries(LABELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
@@ -55,6 +58,15 @@ export function AddEntry() {
         </>
       )}
       <label className="block">Amount (GHS)<input name="amount" inputMode="decimal" className={field} /></label>
+      {direction.startsWith('payment') && (
+        <label className="block">Paid by
+          <select name="channel" className={field}>
+            <option value="cash">Cash</option>
+            <option value="momo">MoMo</option>
+            <option value="bank">Bank</option>
+          </select>
+        </label>
+      )}
       <label className="block">Note (optional)<input name="note" className={field} /></label>
       <label className="block">Promised pay date (optional)<input name="due" type="date" className={field} /></label>
       <button className="w-full bg-ink p-4 font-bold text-white">Save entry</button>

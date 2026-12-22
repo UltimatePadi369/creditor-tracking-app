@@ -54,16 +54,24 @@ export function addContact(db: Database, name: string, type: ContactType, phone 
 
 export type Direction = 'credit_given' | 'payment_received' | 'credit_taken' | 'payment_made'
 
-export function addEntry(db: Database, contactId: string, direction: Direction, pesewas: number, note = '', due = '') {
+export function addEntry(db: Database, contactId: string, direction: Direction, pesewas: number, note = '', due = '', channel = '') {
   const id = crypto.randomUUID()
   const now = new Date().toISOString()
   db.exec({
     sql: `INSERT INTO transactions (id, client_uuid, business_id, contact_id, direction,
-          amount_pesewas, note, promised_due_date, occurred_at, created_at, updated_at)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-    bind: [id, crypto.randomUUID(), BUSINESS, contactId, direction, pesewas, note.trim(), due || null, now, now, now],
+          amount_pesewas, note, promised_due_date, occurred_at, created_at, updated_at, channel)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+    bind: [id, crypto.randomUUID(), BUSINESS, contactId, direction, pesewas, note.trim(), due || null, now, now, now, channel || null],
   })
   return id
+}
+
+export function setLimit(db: Database, contactId: string, pesewas: number | null) {
+  db.exec({
+    sql: `UPDATE contacts SET credit_limit_pesewas = ?, updated_at = ?, sync_status = 'pending'
+          WHERE id = ?`,
+    bind: [pesewas, new Date().toISOString(), contactId],
+  })
 }
 
 export function voidEntry(db: Database, id: string, reason: string) {
@@ -103,11 +111,12 @@ export function addSampleData(db: Database) {
 
 export type Contact = {
   id: string; name: string; phone: string; type: ContactType
+  credit_limit_pesewas: number | null
   theyOwe: number; youOwe: number // negative means they, or you, paid ahead
 }
 export type Entry = {
   id: string; contact_id: string; direction: Direction; amount_pesewas: number
-  note: string; promised_due_date: string | null
+  channel: string | null; note: string; promised_due_date: string | null
   is_voided: number; void_reason: string | null; occurred_at: string
 }
 
@@ -115,7 +124,7 @@ export function snapshot(db: Database) {
   return {
     totals: totals(db),
     contacts: db.selectObjects(
-      `SELECT c.id, c.name, c.phone, c.type,
+      `SELECT c.id, c.name, c.phone, c.type, c.credit_limit_pesewas,
          COALESCE(SUM(CASE t.direction WHEN 'credit_given' THEN t.amount_pesewas
            WHEN 'payment_received' THEN -t.amount_pesewas END), 0) AS theyOwe,
          COALESCE(SUM(CASE t.direction WHEN 'credit_taken' THEN t.amount_pesewas

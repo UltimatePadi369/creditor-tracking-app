@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react'
 import { formatGhs } from '../lib/money'
+import { useDetailId } from '../hooks/useTab'
+import { BUCKETS, bucketOf, todayIso } from '../lib/stats'
+import { toCsv } from '../lib/csv'
+import { download } from '../lib/download'
+import { Visuals } from './Visuals'
 import { chaseList } from '../lib/chase'
 import { whatsappLink } from '../lib/whatsapp'
 import { AddEntry } from './AddEntry'
@@ -27,7 +32,9 @@ function Total({ label, colour, value }: { label: string; colour: string; value?
 
 function Chase() {
   const { totals, error, contacts = [], entries = [] } = useLedger()
-  const due = chaseList(contacts, entries)
+  const filter = useDetailId() // bucket number from the URL
+  const all = chaseList(contacts, entries)
+  const due = filter ? all.filter((d) => bucketOf(d.daysLate) === Number(filter)) : all
   return (
     <>
       {error && (
@@ -41,7 +48,16 @@ function Chase() {
         <Total label="You owe" colour="text-margin" value={totals?.youOwe} />
       </dl>
       <h2 className="text-2xl font-bold">Who to chase today</h2>
-      {due.length === 0 && <p className="mt-2 text-muted">Nobody owes you right now.</p>}
+      <nav aria-label="Lateness" className="mt-2 flex flex-wrap gap-1">
+        {['All', ...BUCKETS].map((label, i) => (
+          <a key={label} href={i ? `#chase/${i - 1}` : '#chase'}
+            aria-current={(filter ?? '') === (i ? String(i - 1) : '')}
+            className="border border-ink px-2 py-1 text-sm aria-[current=true]:bg-ink aria-[current=true]:text-white">
+            {label}
+          </a>
+        ))}
+      </nav>
+      {due.length === 0 && <p className="mt-2 text-muted">Nobody to chase here.</p>}
       <ul>
         {due.map(({ contact, date, daysLate }) => (
           <li key={contact.id} className="border-b border-rule py-3">
@@ -51,6 +67,10 @@ function Chase() {
             </a>
             <span className={`text-sm ${daysLate > 0 ? 'text-margin' : 'text-muted'}`}>
               {daysLate > 0 ? `${daysLate} days overdue` : daysLate === 0 ? 'Due today' : `Due ${date}`}
+            </span>
+            <span className="flex gap-4 pt-2 underline">
+              {contact.phone && <a href={`tel:${contact.phone}`}>Call</a>}
+              <a href={`#add/${contact.id}`}>Record payment</a>
             </span>
             <a className="block py-2 underline" target="_blank" rel="noreferrer"
               href={whatsappLink(contact.phone, `Hello ${contact.name}, a friendly reminder that your balance is ${formatGhs(contact.theyOwe)}. Thank you.`)}>
@@ -71,22 +91,22 @@ function Chase() {
 function More() {
   const { contacts, entries } = useLedger()
 
-  function download() {
-    const file = new Blob([JSON.stringify({ contacts, entries }, null, 2)], { type: 'application/json' })
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(file)
-    link.download = `credit-book-${new Date().toISOString().slice(0, 10)}.json`
-    link.click()
-    URL.revokeObjectURL(link.href)
-  }
+  const stamp = todayIso()
+  const backup = () =>
+    download(JSON.stringify({ contacts, entries }, null, 2), `credit-book-${stamp}.json`, 'application/json')
+  const sheet = () =>
+    download(toCsv(contacts ?? [], entries ?? []), `credit-book-${stamp}.csv`, 'text/csv')
 
   return (
     <>
       <Empty title="More">
         Keep a copy of your records somewhere safe. Restoring from a copy is not built yet.
       </Empty>
-      <button type="button" disabled={!contacts} onClick={download} className="mt-4 border border-ink px-4 py-3">
+      <button type="button" disabled={!contacts} onClick={backup} className="mt-4 border border-ink px-4 py-3">
         Download backup
+      </button>
+      <button type="button" disabled={!contacts} onClick={sheet} className="mt-4 block border border-ink px-4 py-3">
+        Download spreadsheet
       </button>
     </>
   )
@@ -96,7 +116,7 @@ const SCREENS: Record<TabId, () => ReactNode> = {
   chase: () => <Chase />,
   ledger: () => <Ledger />,
   add: () => <AddEntry />,
-  visuals: () => <Empty title="Visuals">Charts will appear once there are entries.</Empty>,
+  visuals: () => <Visuals />,
   more: () => <More />,
 }
 
