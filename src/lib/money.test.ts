@@ -38,3 +38,12 @@ describe('parseGhsToPesewas', () => {
     expect(parseGhsToPesewas('10.1.2')).toBeNull();
   });
 });
+
+describe('parseGhsToPesewas comma handling', () => {
+  it('rejects commas that are not thousands separators', () => {
+    expect(parseGhsToPesewas('12,50')).toBeNull();
+    expect(parseGhsToPesewas('1,2,3')).toBeNull();
+    expect(parseGhsToPesewas(',5')).toBeNull();
+    expect(parseGhsToPesewas('1,000,000')).toBe(100000000);
+  });
+});

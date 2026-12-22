@@ -1,1 +1,14 @@
 @import "tailwindcss";
+
+/* Ledger-book tokens: blue ink, red margin rule, ruled lines */
+@theme {
+  --color-paper: #f7f9fc;
+  --color-ink: #17365d;
+  --color-muted: #52647d;
+  --color-rule: #cbd8ea;
+  --color-margin: #c2413b;
+  --color-got: #1d6b47;
+}
+
+body { background: var(--color-paper); color: var(--color-ink); }
+:focus-visible { outline: 3px solid var(--color-margin); outline-offset: 2px; }
