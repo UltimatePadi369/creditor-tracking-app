@@ -3,7 +3,7 @@ import { send, useLedger } from '../db/useLedger'
 import { useDetailId } from '../hooks/useTab'
 import { formatGhs } from '../lib/money'
 import type { Contact, Entry } from '../db/ledger'
-import { savePdf } from '../lib/pdf'
+import { Preview } from './Preview'
 import { whatsappLink } from '../lib/whatsapp'
 import { LABELS } from '../lib/labels'
 
@@ -18,6 +18,7 @@ function Row({ entry, contact }: { entry: Entry; contact: Contact }) {
   const paid = entry.direction === 'payment_received'
   const confirm = paid || entry.direction === 'credit_given'
   const [voiding, setVoiding] = useState(false)
+  const [preview, setPreview] = useState(false)
   const [reason, setReason] = useState('')
   return (
     <li className="border-b border-rule py-3">
@@ -52,10 +53,11 @@ function Row({ entry, contact }: { entry: Entry; contact: Contact }) {
               Send confirmation
             </a>
           )}
-          <button type="button" onClick={() => savePdf('Receipt', contact, [entry])} className="underline">Receipt PDF</button>
+          <button type="button" onClick={() => setPreview(true)} className="underline">Receipt</button>
           <button type="button" onClick={() => setVoiding(true)} className="underline">Void</button>
         </span>
       )}
+      {preview && <Preview kind="Receipt" contact={contact} entries={[entry]} onClose={() => setPreview(false)} />}
     </li>
   )
 }
@@ -64,6 +66,7 @@ export function Ledger() {
   const { contacts = [], entries = [] } = useLedger()
   const id = useDetailId()
   const contact = contacts.find((c) => c.id === id)
+  const [statement, setStatement] = useState(false)
 
   if (contact) {
     return (
@@ -73,9 +76,13 @@ export function Ledger() {
         <p className="text-muted">{contact.phone}</p>
         <p className="my-2 font-bold">{balance(contact)}</p>
         <button type="button" className="border border-ink px-4 py-2"
-          onClick={() => savePdf('Statement', contact, entries.filter((e) => e.contact_id === id))}>
-          Statement PDF
+          onClick={() => setStatement(true)}>
+          Statement
         </button>
+        {statement && (
+          <Preview kind="Statement" contact={contact} onClose={() => setStatement(false)}
+            entries={entries.filter((e) => e.contact_id === id)} />
+        )}
         <ul>{entries.filter((e) => e.contact_id === id).map((e) => <Row key={e.id} entry={e} contact={contact} />)}</ul>
       </>
     )
