@@ -1,4 +1,5 @@
-const GHS_INPUT_PATTERN = /^\d+(?:\.\d{1,2})?$/;
+// Commas are allowed only as thousands separators, so '12,50' is rejected.
+const GHS_INPUT_PATTERN = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
 
 /**
  * Formats an integer pesewa amount into a GHS currency string (e.g. "GHS 1,250.50").
@@ -22,10 +23,11 @@ export function formatGhs(pesewas: number): string {
  * Returns null for empty, negative, non-numeric, or >2 decimal inputs.
  */
 export function parseGhsToPesewas(input: string): number | null {
-  const cleaned = input.trim().replaceAll(',', '');
-  if (!GHS_INPUT_PATTERN.test(cleaned)) {
+  const trimmed = input.trim();
+  if (!GHS_INPUT_PATTERN.test(trimmed)) {
     return null;
   }
+  const cleaned = trimmed.replaceAll(',', '');
 
   const [wholePart, fracPart = ''] = cleaned.split('.');
   const pesewas = Number(wholePart) * 100 + Number(fracPart.padEnd(2, '0'));

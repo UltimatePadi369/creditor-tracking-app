@@ -141,3 +141,18 @@ All synced tables include `id` (UUID), `created_at`, `updated_at`, and `deleted_
 - Exact SQLite WASM package (`@sqlite.org/sqlite-wasm` vs `wa-sqlite`) and Web Worker wiring, provided OPFS persistence and fallback behavior are verified across page reloads.
 - Test runner setup (Vitest + React Testing Library) and unit tests for balance math, FIFO aging, and sync idempotency.
 - Exact UI copy and Twi starter translations.
+
+---
+
+## 7. Amendments (2026-12-21)
+These override the sections above where they differ.
+- Step 1 includes the service worker and install manifest. The PIN lock and Lock button move to Step 7.
+- Step 2 asks for persistent storage (`navigator.storage.persist()`) and tries the `opfs-sahpool` SQLite mode first.
+- Backup export moves to Step 3.
+- Overpayments are shown as customer credit and carried forward.
+- Corrections mark the row as voided with a reason. No reversing entries.
+- The app must say that the PIN locks the screen but does not encrypt data.
+- Sync uses server-set times to decide what to download.
+- Entry forms reject zero amounts.
+- Pilot with a few shops after Step 4.
+- Before the pilot, ask the Data Protection Commission what Act 843 requires.
