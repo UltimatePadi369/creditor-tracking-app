@@ -39,26 +39,29 @@ export function migrate(db: Database) {
   })
 }
 
-export function addContact(db: Database, name: string, type: 'customer' | 'supplier' | 'both') {
+export type ContactType = 'customer' | 'supplier' | 'both'
+
+export function addContact(db: Database, name: string, type: ContactType, phone = '') {
   const id = crypto.randomUUID()
   const now = new Date().toISOString()
   db.exec({
-    sql: `INSERT INTO contacts (id, business_id, type, name, created_at, updated_at)
-          VALUES (?,?,?,?,?,?)`,
-    bind: [id, BUSINESS, type, name, now, now],
+    sql: `INSERT INTO contacts (id, business_id, type, name, phone, created_at, updated_at)
+          VALUES (?,?,?,?,?,?,?)`,
+    bind: [id, BUSINESS, type, name.trim(), phone.trim(), now, now],
   })
   return id
 }
 
 export type Direction = 'credit_given' | 'payment_received' | 'credit_taken' | 'payment_made'
 
-export function addEntry(db: Database, contactId: string, direction: Direction, pesewas: number) {
+export function addEntry(db: Database, contactId: string, direction: Direction, pesewas: number, note = '', due = '') {
   const id = crypto.randomUUID()
   const now = new Date().toISOString()
   db.exec({
     sql: `INSERT INTO transactions (id, client_uuid, business_id, contact_id, direction,
-          amount_pesewas, occurred_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)`,
-    bind: [id, crypto.randomUUID(), BUSINESS, contactId, direction, pesewas, now, now, now],
+          amount_pesewas, note, promised_due_date, occurred_at, created_at, updated_at)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+    bind: [id, crypto.randomUUID(), BUSINESS, contactId, direction, pesewas, note.trim(), due || null, now, now, now],
   })
   return id
 }
@@ -97,3 +100,32 @@ export function addSampleData(db: Database) {
     addEntry(db, addContact(db, 'Kofi Supplies (sample)', 'supplier'), 'credit_taken', 30000)
   })
 }
+
+export type Contact = {
+  id: string; name: string; phone: string; type: ContactType
+  theyOwe: number; youOwe: number // negative means they, or you, paid ahead
+}
+export type Entry = {
+  id: string; contact_id: string; direction: Direction; amount_pesewas: number
+  note: string; promised_due_date: string | null
+  is_voided: number; void_reason: string | null; occurred_at: string
+}
+
+export function snapshot(db: Database) {
+  return {
+    totals: totals(db),
+    contacts: db.selectObjects(
+      `SELECT c.id, c.name, c.phone, c.type,
+         COALESCE(SUM(CASE t.direction WHEN 'credit_given' THEN t.amount_pesewas
+           WHEN 'payment_received' THEN -t.amount_pesewas END), 0) AS theyOwe,
+         COALESCE(SUM(CASE t.direction WHEN 'credit_taken' THEN t.amount_pesewas
+           WHEN 'payment_made' THEN -t.amount_pesewas END), 0) AS youOwe
+       FROM contacts c LEFT JOIN transactions t ON t.contact_id = c.id AND t.is_voided = 0
+       WHERE c.deleted_at IS NULL GROUP BY c.id ORDER BY c.name COLLATE NOCASE`,
+    ) as unknown as Contact[],
+    entries: db.selectObjects(
+      'SELECT * FROM transactions ORDER BY occurred_at DESC',
+    ) as unknown as Entry[],
+  }
+}
+export type Snapshot = ReturnType<typeof snapshot>

@@ -1,23 +1,39 @@
 // SQLite runs in a worker because browser file storage (OPFS) needs one.
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm'
-import { addSampleData, migrate, totals } from './ledger'
+import * as ledger from './ledger'
 
 async function open() {
   const sqlite3 = await sqlite3InitModule()
   const pool = await sqlite3.installOpfsSAHPoolVfs({})
   const db = new pool.OpfsSAHPoolDb('/credit-book.db')
-  migrate(db)
+  ledger.migrate(db)
   return db
 }
 
 const ready = open()
 
-self.onmessage = async (event: MessageEvent<'totals' | 'sample'>) => {
+export type Request =
+  | { op: 'load' | 'sample' }
+  | { op: 'entry'; contactId: string; name: string; phone: string; direction: ledger.Direction
+      pesewas: number; note: string; due: string }
+  | { op: 'void'; entryId: string; reason: string }
+
+self.onmessage = async ({ data }: MessageEvent<Request & { id: number }>) => {
   try {
     const db = await ready
-    if (event.data === 'sample') addSampleData(db)
-    self.postMessage({ totals: totals(db) })
+    if (data.op === 'sample') ledger.addSampleData(db)
+    if (data.op === 'void') ledger.voidEntry(db, data.entryId, data.reason)
+    if (data.op === 'entry') {
+      // One transaction, so a failed entry never leaves an empty contact behind.
+      db.transaction(() => {
+        const supplier = data.direction === 'credit_taken' || data.direction === 'payment_made'
+        const contactId = data.contactId ||
+          ledger.addContact(db, data.name, supplier ? 'supplier' : 'customer', data.phone)
+        ledger.addEntry(db, contactId, data.direction, data.pesewas, data.note, data.due)
+      })
+    }
+    self.postMessage({ id: data.id, snapshot: ledger.snapshot(db) })
   } catch (error) {
-    self.postMessage({ error: String(error) })
+    self.postMessage({ id: data.id, error: String(error) })
   }
 }

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addContact, addEntry, addSampleData, migrate, totals, voidEntry } from './ledger'
+import { addContact, addEntry, addSampleData, migrate, snapshot, totals, voidEntry } from './ledger'
 
 let db: Database
 beforeEach(async () => {
@@ -32,5 +32,17 @@ describe('ledger', () => {
     migrate(db)
     const c = addContact(db, 'Yaw', 'customer')
     expect(() => addEntry(db, c, 'credit_given', 0)).toThrow()
+  })
+})
+
+describe('snapshot', () => {
+  it('lists balances per contact, shows overpayment as negative and keeps voided rows', () => {
+    const c = addContact(db, ' Adwoa ', 'customer', '0240000000')
+    addEntry(db, c, 'credit_given', 500, 'rice', '2027-01-05')
+    addEntry(db, c, 'payment_received', 800)
+    voidEntry(db, addEntry(db, c, 'credit_given', 100), 'mistake')
+    const s = snapshot(db)
+    expect(s.contacts[0]).toMatchObject({ name: 'Adwoa', theyOwe: -300, youOwe: 0 })
+    expect(s.entries).toHaveLength(3)
   })
 })
