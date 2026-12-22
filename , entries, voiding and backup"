@@ -1,0 +1,7 @@
+ src/db/ledger.test.ts   | 14 [32m+[m[31m-[m
+ src/db/ledger.ts        | 46 [32m+++++[m[31m-[m
+ src/db/useLedger.ts     | 27 [32m++[m[31m-[m
+ src/db/worker.ts        | 28 [32m+++[m[31m-[m
+ src/hooks/useTab.ts     |  6 [32m+[m[31m-[m
+ src/screens/Screens.tsx | 36 [32m+++[m[31m-[m
+ 6 files changed, 132 insertions(+), 25 deletions(-)

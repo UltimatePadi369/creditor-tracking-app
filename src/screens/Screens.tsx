@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { formatGhs } from '../lib/money'
-import { addSample, useLedger } from '../db/useLedger'
+import { AddEntry } from './AddEntry'
+import { Ledger } from './Ledger'
+import { send, useLedger } from '../db/useLedger'
 import type { TabId } from '../hooks/useTab'
 
 function Empty({ title, children }: { title: string; children: ReactNode }) {
@@ -37,7 +39,7 @@ function Chase() {
       </dl>
       <Empty title="Who to chase today">The chase list is not built yet.</Empty>
       {import.meta.env.DEV && (
-        <button type="button" onClick={addSample} className="mt-4 border border-ink px-4 py-3">
+        <button type="button" onClick={() => send({ op: 'sample' })} className="mt-4 border border-ink px-4 py-3">
           Add sample data
         </button>
       )}
@@ -45,12 +47,36 @@ function Chase() {
   )
 }
 
+function More() {
+  const { contacts, entries } = useLedger()
+
+  function download() {
+    const file = new Blob([JSON.stringify({ contacts, entries }, null, 2)], { type: 'application/json' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(file)
+    link.download = `credit-book-${new Date().toISOString().slice(0, 10)}.json`
+    link.click()
+    URL.revokeObjectURL(link.href)
+  }
+
+  return (
+    <>
+      <Empty title="More">
+        Keep a copy of your records somewhere safe. Restoring from a copy is not built yet.
+      </Empty>
+      <button type="button" disabled={!contacts} onClick={download} className="mt-4 border border-ink px-4 py-3">
+        Download backup
+      </button>
+    </>
+  )
+}
+
 const SCREENS: Record<TabId, () => ReactNode> = {
   chase: () => <Chase />,
-  ledger: () => <Empty title="Ledger">Your customers and suppliers will be listed here.</Empty>,
-  add: () => <Empty title="Add an entry">Recording credit and payments is coming soon.</Empty>,
+  ledger: () => <Ledger />,
+  add: () => <AddEntry />,
   visuals: () => <Empty title="Visuals">Charts will appear once there are entries.</Empty>,
-  more: () => <Empty title="More">Settings, backup and sync are coming soon.</Empty>,
+  more: () => <More />,
 }
 
 export function Screen({ tab }: { tab: TabId }) {
