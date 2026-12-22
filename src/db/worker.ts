@@ -15,7 +15,8 @@ const ready = open()
 export type Request =
   | { op: 'load' | 'sample' }
   | { op: 'entry'; contactId: string; name: string; phone: string; direction: ledger.Direction
-      pesewas: number; note: string; due: string }
+      pesewas: number; note: string; due: string; channel: string }
+  | { op: 'limit'; contactId: string; pesewas: number | null }
   | { op: 'void'; entryId: string; reason: string }
 
 self.onmessage = async ({ data }: MessageEvent<Request & { id: number }>) => {
@@ -23,13 +24,14 @@ self.onmessage = async ({ data }: MessageEvent<Request & { id: number }>) => {
     const db = await ready
     if (data.op === 'sample') ledger.addSampleData(db)
     if (data.op === 'void') ledger.voidEntry(db, data.entryId, data.reason)
+    if (data.op === 'limit') ledger.setLimit(db, data.contactId, data.pesewas)
     if (data.op === 'entry') {
       // One transaction, so a failed entry never leaves an empty contact behind.
       db.transaction(() => {
         const supplier = data.direction === 'credit_taken' || data.direction === 'payment_made'
         const contactId = data.contactId ||
           ledger.addContact(db, data.name, supplier ? 'supplier' : 'customer', data.phone)
-        ledger.addEntry(db, contactId, data.direction, data.pesewas, data.note, data.due)
+        ledger.addEntry(db, contactId, data.direction, data.pesewas, data.note, data.due, data.channel)
       })
     }
     self.postMessage({ id: data.id, snapshot: ledger.snapshot(db) })
