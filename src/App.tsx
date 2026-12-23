@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { useLedger } from './db/useLedger'
 import { useOnline } from './hooks/useOnline'
 import { TABS, useTab } from './hooks/useTab'
 import { Screen } from './screens/Screens'
@@ -5,6 +7,17 @@ import { Screen } from './screens/Screens'
 export function App() {
   const tab = useTab()
   const online = useOnline()
+  const { entries, contacts } = useLedger()
+  // Syncs at start, on reconnecting and after changes. A failure is retried next time.
+  const changes = `${contacts?.length}-${entries?.length}-${entries?.filter((e) => e.is_voided).length}`
+  useEffect(() => {
+    if (!online || !contacts) return
+    const timer = setTimeout(() => {
+      import('./sync/cloud').then((cloud) => cloud.syncNow()).catch(() => {})
+    }, 2000)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online, changes])
 
   return (
     <div className="mx-auto min-h-dvh max-w-md border-l-2 border-margin">

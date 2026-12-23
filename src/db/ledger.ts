@@ -24,6 +24,7 @@ const MIGRATIONS = [
      BEGIN SELECT RAISE(ABORT, 'transactions are never deleted'); END;
    CREATE TRIGGER no_rewrite BEFORE UPDATE OF amount_pesewas, direction, contact_id, occurred_at
      ON transactions BEGIN SELECT RAISE(ABORT, 'void the entry instead'); END;`,
+  'CREATE TABLE sync_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
 ]
 
 const BUSINESS = 'local' // replaced by the cloud shop id in Step 6

@@ -3,20 +3,20 @@ import type { Snapshot } from './ledger'
 import type { Request } from './worker'
 
 type State = Partial<Snapshot> & { error?: string }
-type Reply = { id: number; snapshot?: Snapshot; error?: string }
+type Reply = { id: number; snapshot?: Snapshot; result?: unknown; error?: string }
 
 let state: State = {}
 let worker: Worker | undefined
 let nextId = 0
-const waiting = new Map<number, (error?: string) => void>()
+const waiting = new Map<number, (reply: Reply) => void>()
 const listeners = new Set<() => void>()
 
 /** Resolves once saved; rejects so a form can keep what was typed. */
 export function send(request: Request) {
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<unknown>((resolve, reject) => {
     if (!worker) return reject(new Error('The database is not available.'))
     const id = ++nextId
-    waiting.set(id, (error) => (error ? reject(new Error(error)) : resolve()))
+    waiting.set(id, ({ error, result }) => (error ? reject(new Error(error)) : resolve(result)))
     worker.postMessage({ ...request, id })
   })
 }
@@ -28,7 +28,7 @@ function start() {
     // A failed save keeps the records already on screen.
     state = data.snapshot ?? (state.contacts ? state : { error: data.error })
     listeners.forEach((l) => l())
-    waiting.get(data.id)?.(data.error)
+    waiting.get(data.id)?.(data)
     waiting.delete(data.id)
   }
   send({ op: 'load' }).catch(() => {})

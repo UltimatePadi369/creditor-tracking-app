@@ -5,6 +5,7 @@ import { BUCKETS, bucketOf, todayIso } from '../lib/stats'
 import { toCsv } from '../lib/csv'
 import { download } from '../lib/download'
 import { Visuals } from './Visuals'
+import { Account } from './Account'
 import { chaseList } from '../lib/chase'
 import { whatsappLink } from '../lib/whatsapp'
 import { AddEntry } from './AddEntry'
@@ -99,7 +100,8 @@ function More() {
 
   return (
     <>
-      <Empty title="More">
+      <Account />
+      <Empty title="Files">
         Keep a copy of your records somewhere safe. Restoring from a copy is not built yet.
       </Empty>
       <button type="button" disabled={!contacts} onClick={backup} className="mt-4 border border-ink px-4 py-3">
