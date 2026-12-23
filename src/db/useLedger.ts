@@ -32,6 +32,10 @@ function start() {
     waiting.delete(data.id)
   }
   send({ op: 'load' }).catch(() => {})
+  // Another window may have added entries while this one was hidden.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) send({ op: 'load' }).catch(() => {})
+  })
   // Ask the browser not to clear the data when space runs low.
   void navigator.storage?.persist?.()
 }
