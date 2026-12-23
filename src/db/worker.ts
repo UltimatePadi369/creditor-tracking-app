@@ -1,6 +1,7 @@
 // SQLite runs in a worker because browser file storage (OPFS) needs one.
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm'
 import * as ledger from './ledger'
+import { merge, pendingRows, type Rows } from '../sync/merge'
 
 async function open() {
   const sqlite3 = await sqlite3InitModule()
@@ -14,6 +15,8 @@ const ready = open()
 
 export type Request =
   | { op: 'load' | 'sample' }
+  | { op: 'pending'; userId: string }
+  | { op: 'merge'; sent: Rows; remote: Rows }
   | { op: 'entry'; contactId: string; name: string; phone: string; direction: ledger.Direction
       pesewas: number; note: string; due: string; channel: string }
   | { op: 'limit'; contactId: string; pesewas: number | null }
@@ -22,6 +25,8 @@ export type Request =
 self.onmessage = async ({ data }: MessageEvent<Request & { id: number }>) => {
   try {
     const db = await ready
+    const result = data.op === 'pending' ? pendingRows(db, data.userId) : undefined
+    if (data.op === 'merge') merge(db, data.sent, data.remote)
     if (data.op === 'sample') ledger.addSampleData(db)
     if (data.op === 'void') ledger.voidEntry(db, data.entryId, data.reason)
     if (data.op === 'limit') ledger.setLimit(db, data.contactId, data.pesewas)
@@ -34,7 +39,7 @@ self.onmessage = async ({ data }: MessageEvent<Request & { id: number }>) => {
         ledger.addEntry(db, contactId, data.direction, data.pesewas, data.note, data.due, data.channel)
       })
     }
-    self.postMessage({ id: data.id, snapshot: ledger.snapshot(db) })
+    self.postMessage({ id: data.id, snapshot: ledger.snapshot(db), result })
   } catch (error) {
     self.postMessage({ id: data.id, error: String(error) })
   }
