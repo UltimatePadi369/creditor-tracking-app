@@ -26,9 +26,9 @@ function Empty({ title, children }: { title: string; children: ReactNode }) {
 
 function Total({ label, colour, value }: { label: string; colour: string; value?: number }) {
   return (
-    <div className="flex items-baseline justify-between border-b border-rule py-3">
-      <dt>{label}</dt>
-      <dd className={`text-2xl font-bold tabular-nums ${colour}`}>{value === undefined ? '…' : formatGhs(value)}</dd>
+    <div className={`rounded-xl p-4 text-white ${colour}`}>
+      <dt className="text-sm">{label}</dt>
+      <dd className="text-xl font-bold break-words">{value === undefined ? '…' : formatGhs(value)}</dd>
     </div>
   )
 }
@@ -46,16 +46,16 @@ function Chase() {
           <span className="block text-sm text-muted">{error}</span>
         </p>
       )}
-      <dl className="mb-6">
-        <Total label={t('You are owed')} colour="text-got" value={totals?.owedToYou} />
-        <Total label={t('You owe')} colour="text-margin" value={totals?.youOwe} />
+      <dl className="mb-6 grid grid-cols-2 gap-3">
+        <Total label={t('You are owed')} colour="bg-got" value={totals?.owedToYou} />
+        <Total label={t('You owe')} colour="bg-margin" value={totals?.youOwe} />
       </dl>
       <h2 className="text-2xl font-bold">{t('Who to chase today')}</h2>
-      <nav aria-label="Lateness" className="mt-2 flex flex-wrap gap-1">
+      <nav aria-label="Lateness" className="mt-2 flex gap-2 overflow-x-auto pb-2">
         {['All', ...BUCKETS].map((label, i) => (
           <a key={label} href={i ? `#chase/${i - 1}` : '#chase'}
             aria-current={(filter ?? '') === (i ? String(i - 1) : '')}
-            className="border border-ink px-2 py-1 text-sm aria-[current=true]:bg-ink aria-[current=true]:text-white">
+            className="chip aria-[current=true]:bg-ink aria-[current=true]:text-white">
             {label}
           </a>
         ))}
@@ -63,7 +63,7 @@ function Chase() {
       {due.length === 0 && <p className="mt-2 text-muted">Nobody to chase here.</p>}
       <ul>
         {due.map(({ contact, date, daysLate }) => (
-          <li key={contact.id} className="border-b border-rule py-3">
+          <li key={contact.id} className="card mt-3">
             <a href={`#ledger/${contact.id}`} className="flex justify-between font-bold">
               <span>{contact.name}</span>
               <span>{formatGhs(contact.theyOwe)}</span>
@@ -71,15 +71,15 @@ function Chase() {
             <span className={`text-sm ${daysLate > 0 ? 'text-margin' : 'text-muted'}`}>
               {daysLate > 0 ? `${daysLate} days overdue` : daysLate === 0 ? t('Due today') : `Due ${date}`}
             </span>
-            <span className="flex gap-4 pt-2 underline">
-              {contact.phone && <a href={`tel:${contact.phone}`}>{t('Call')}</a>}
-              <a href={`#add/${contact.id}`}>{t('Record payment')}</a>
-            </span>
-            <a className="block py-2 underline" target="_blank" rel="noreferrer"
-              href={whatsappLink(contact.phone, t('Hello {name}, a friendly reminder that your balance is {amount}. Thank you.',
+            <span className="flex flex-wrap gap-2 pt-3">
+              <a className="chip chip-main" target="_blank" rel="noreferrer"
+                href={whatsappLink(contact.phone, t('Hello {name}, a friendly reminder that your balance is {amount}. Thank you.',
                 { name: contact.name, amount: formatGhs(contact.theyOwe) }))}>
-              {t('Remind on WhatsApp')}
-            </a>
+                {t('Remind on WhatsApp')}
+              </a>
+              {contact.phone && <a className="chip" href={`tel:${contact.phone}`}>{t('Call')}</a>}
+              <a className="chip" href={`#add/${contact.id}`}>{t('Record payment')}</a>
+            </span>
           </li>
         ))}
       </ul>
@@ -103,7 +103,7 @@ function More() {
 
   return (
     <>
-      <label className="mb-6 block font-bold">Language / Kasa
+      <label className="card mb-4 block font-bold">Language / Kasa
         <select value={language()} onChange={(e) => setLanguage(e.target.value as 'en' | 'tw')}
           className="mt-1 block w-full border border-rule bg-white p-3 font-normal">
           <option value="en">English</option>

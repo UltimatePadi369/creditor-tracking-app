@@ -39,13 +39,17 @@ export function AddEntry() {
   return (
     <form onSubmit={save} className="space-y-4">
       <h2 className="text-2xl font-bold">Add an entry</h2>
-      <label className="block">What happened
-        <select value={direction} onChange={(e) => setDirection(e.target.value as Direction)} className={field}>
-          {Object.entries(LABELS).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </select>
-      </label>
+      <fieldset className="grid grid-cols-2 gap-2">
+        <legend className="sr-only">What happened</legend>
+        {Object.entries(LABELS).map(([value, label]) => (
+          <label key={value}
+            className="flex min-h-16 items-center justify-center rounded-lg border border-ink bg-white p-2 text-center font-bold has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-margin">
+            <input type="radio" name="direction" value={value} checked={direction === value}
+              onChange={() => setDirection(value as Direction)} className="sr-only" />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <label className="block">{t('Who')}
         <select value={contactId} onChange={(e) => setContactId(e.target.value)} className={field}>
           <option value="">{t('New person')}</option>
@@ -58,7 +62,7 @@ export function AddEntry() {
           <label className="block">{t('Phone (optional)')}<input name="phone" type="tel" className={field} /></label>
         </>
       )}
-      <label className="block">{t('Amount (GHS)')}<input name="amount" inputMode="decimal" className={field} /></label>
+      <label className="block">{t('Amount (GHS)')}<input name="amount" inputMode="decimal" placeholder="0.00" className={`${field} text-3xl font-bold`} /></label>
       {direction.startsWith('payment') && (
         <label className="block">Paid by
           <select name="channel" className={field}>

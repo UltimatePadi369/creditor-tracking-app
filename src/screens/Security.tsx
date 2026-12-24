@@ -18,7 +18,7 @@ export function PinSettings() {
   }
 
   return (
-    <section className="my-6">
+    <section className="card my-4">
       <h2 className="text-2xl font-bold">PIN lock</h2>
       <p className="text-sm text-muted">The PIN locks the screen. It does not encrypt your records.</p>
       <form onSubmit={save} className="mt-2 flex gap-2">
