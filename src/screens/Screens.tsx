@@ -1,5 +1,5 @@
 import { language, setLanguage, t } from '../lib/i18n'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { formatGhs } from '../lib/money'
 import { useDetailId } from '../hooks/useTab'
 import { BUCKETS, bucketOf, todayIso } from '../lib/stats'
@@ -95,9 +95,18 @@ function Chase() {
 function More() {
   const { contacts, entries } = useLedger()
 
+  const [backupMessage, setBackupMessage] = useState('')
+  const [preparedBackup, setPreparedBackup] = useState<string>()
   const stamp = todayIso()
-  const backup = () =>
-    download(JSON.stringify({ contacts, entries }, null, 2), `credit-book-${stamp}.json`, 'application/json')
+  const backup = async () => {
+    try {
+      const file = await send({ op: 'backup' })
+      setPreparedBackup(JSON.stringify(file, null, 2))
+      setBackupMessage('Backup ready. Tap Download backup to save it, then keep it somewhere safe.')
+    } catch {
+      setBackupMessage('Could not prepare a backup. Please try again.')
+    }
+  }
   const sheet = () =>
     download(toCsv(contacts ?? [], entries ?? []), `credit-book-${stamp}.csv`, 'text/csv')
 
@@ -116,11 +125,19 @@ function More() {
         Keep a copy of your records somewhere safe.
       </Empty>
       <button type="button" disabled={!contacts} onClick={backup} className="mt-4 border border-ink px-4 py-3">
-        Download backup
+        Prepare backup
       </button>
+      {preparedBackup && (
+        <button type="button" onClick={() => {
+          download(preparedBackup, `credit-book-${stamp}.json`, 'application/json')
+          setPreparedBackup(undefined)
+          setBackupMessage('Download requested. Check your saved files before leaving.')
+        }} className="ml-2 mt-4 border border-ink px-4 py-3">Download backup</button>
+      )}
       <button type="button" disabled={!contacts} onClick={sheet} className="mt-4 block border border-ink px-4 py-3">
         Download spreadsheet
       </button>
+      <p role="status" className="mt-2 text-sm">{backupMessage}</p>
       <Restore />
     </>
   )

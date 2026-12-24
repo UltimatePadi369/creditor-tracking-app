@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { send } from '../db/useLedger'
+import { validateBackup } from '../lib/backup'
 import { hasPin, removePin, setPin } from '../lib/pin'
 
 export function PinSettings() {
@@ -44,12 +45,11 @@ export function Restore() {
     const file = input.files?.[0]
     if (!file) return
     try {
-      const { contacts, entries } = JSON.parse(await file.text())
-      if (!Array.isArray(contacts) || !Array.isArray(entries)) throw new Error()
-      const added = await send({ op: 'restore', contacts, entries })
-      setMessage(`Restored ${added} missing entries.`)
+      const { contacts, entries } = validateBackup(JSON.parse(await file.text()))
+      const result = await send({ op: 'restore', contacts, entries }) as { added: number; voided: number }
+      setMessage(`Restored ${result.added} missing entries and applied ${result.voided} voids.`)
     } catch {
-      setMessage('Nothing was restored. Choose a Credit Book backup file (.json).')
+      setMessage('Nothing was restored. The backup is invalid, unsupported, or conflicts with an existing entry. Choose a valid Credit Book backup (.json).')
     }
     input.value = ''
   }
@@ -59,7 +59,7 @@ export function Restore() {
       <label className="block font-bold">Restore from a backup
         <input type="file" accept=".json,application/json" onChange={restore} className="mt-2 block w-full font-normal" />
       </label>
-      <p className="text-sm text-muted">Adds what is missing. It never changes or removes records on this phone.</p>
+      <p className="text-sm text-muted">Adds missing records and applies voids from the backup. It never rewrites amounts, unvoids entries, or removes records. Back up this phone first.</p>
       <p role="status">{message}</p>
     </section>
   )
