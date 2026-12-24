@@ -34,6 +34,7 @@ function withDatabase<T>(work: (db: InstanceType<Pool['OpfsSAHPoolDb']>) => T) {
 
 export type Request =
   | { op: 'load' | 'sample' }
+  | { op: 'restore'; contacts: ledger.Contact[]; entries: ledger.Entry[] }
   | { op: 'pending'; userId: string }
   | { op: 'merge'; sent: Rows; remote: Rows }
   | { op: 'entry'; contactId: string; name: string; phone: string; direction: ledger.Direction
@@ -44,7 +45,10 @@ export type Request =
 self.onmessage = async ({ data }: MessageEvent<Request & { id: number }>) => {
   try {
     const reply = await withDatabase((db) => {
-        const result = data.op === 'pending' ? pendingRows(db, data.userId) : undefined
+        const result =
+        data.op === 'pending' ? pendingRows(db, data.userId)
+        : data.op === 'restore' ? ledger.restore(db, data.contacts, data.entries)
+        : undefined
         if (data.op === 'merge') merge(db, data.sent, data.remote)
         if (data.op === 'sample') ledger.addSampleData(db)
         if (data.op === 'void') ledger.voidEntry(db, data.entryId, data.reason)
