@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useState } from 'react'
 import { send, useLedger } from '../db/useLedger'
 import { useDetailId } from '../hooks/useTab'
@@ -12,7 +13,7 @@ function balance(c: Contact) {
   const lines = []
   if (c.theyOwe) lines.push(c.theyOwe > 0 ? `Owes you ${formatGhs(c.theyOwe)}` : `Paid ahead ${formatGhs(-c.theyOwe)}`)
   if (c.youOwe) lines.push(c.youOwe > 0 ? `You owe ${formatGhs(c.youOwe)}` : `You paid ahead ${formatGhs(-c.youOwe)}`)
-  return lines.join(' · ') || 'Settled'
+  return lines.join(' · ') || t('Settled')
 }
 
 function Limit({ contact }: { contact: Contact }) {
@@ -72,12 +73,14 @@ function Row({ entry, contact }: { entry: Entry; contact: Contact }) {
         <span className="flex gap-4 py-2 text-sm underline">
           {confirm && (
             <a target="_blank" rel="noreferrer" href={whatsappLink(contact.phone,
-              `Hello ${contact.name}, ${paid ? 'we received your payment of' : 'we recorded credit of'} ${formatGhs(entry.amount_pesewas)}. Thank you.`)}>
+              t(paid ? 'Hello {name}, we received your payment of {amount}. Thank you.'
+                : 'Hello {name}, we recorded credit of {amount}. Thank you.',
+                { name: contact.name, amount: formatGhs(entry.amount_pesewas) }))}>
               Send confirmation
             </a>
           )}
           <button type="button" onClick={() => setPreview(true)} className="underline">Receipt</button>
-          <button type="button" onClick={() => setVoiding(true)} className="underline">Void</button>
+          <button type="button" onClick={() => setVoiding(true)} className="underline">{t('Void')}</button>
         </span>
       )}
       {preview && <Preview kind="Receipt" contact={contact} entries={[entry]} onClose={() => setPreview(false)} />}

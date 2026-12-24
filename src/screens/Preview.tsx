@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useEffect, useRef, useState } from 'react'
 import { documentLines, makePdf, type DocKind } from '../lib/pdf'
 import type { Contact, Entry } from '../db/ledger'
@@ -36,10 +37,10 @@ export function Preview({ kind, contact, entries, onClose }: Props) {
       <div className="mt-3 flex gap-2">
         {canShare && (
           <button type="button" className="flex-1 bg-ink p-3 text-white"
-            onClick={() => navigator.share({ files: [file] }).catch(() => {})}>Share</button>
+            onClick={() => navigator.share({ files: [file] }).catch(() => {})}>{t('Share')}</button>
         )}
         <button type="button" disabled={!file} onClick={download} className="flex-1 border border-ink p-3">Download</button>
-        <button type="button" onClick={() => dialog.current?.close()} className="flex-1 p-3 underline">Close</button>
+        <button type="button" onClick={() => dialog.current?.close()} className="flex-1 p-3 underline">{t('Close')}</button>
       </div>
       <p role="alert">{message}</p>
     </dialog>

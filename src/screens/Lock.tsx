@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { checkPin, hasPin, removePin } from '../lib/pin'
 
@@ -46,7 +47,7 @@ export function Lock({ children }: { children: ReactNode }) {
       return open()
     }
     if (await checkPin(value)) return open()
-    setMessage('Wrong PIN')
+    setMessage(t('Wrong PIN'))
     setWrong(wrong + 1)
     if ((wrong + 1) % 5 === 0) {
       setMessage('Too many tries. Wait 30 seconds.')

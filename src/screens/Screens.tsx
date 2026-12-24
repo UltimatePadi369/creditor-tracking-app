@@ -1,3 +1,4 @@
+import { language, setLanguage, t } from '../lib/i18n'
 import type { ReactNode } from 'react'
 import { formatGhs } from '../lib/money'
 import { useDetailId } from '../hooks/useTab'
@@ -46,10 +47,10 @@ function Chase() {
         </p>
       )}
       <dl className="mb-6">
-        <Total label="You are owed" colour="text-got" value={totals?.owedToYou} />
-        <Total label="You owe" colour="text-margin" value={totals?.youOwe} />
+        <Total label={t('You are owed')} colour="text-got" value={totals?.owedToYou} />
+        <Total label={t('You owe')} colour="text-margin" value={totals?.youOwe} />
       </dl>
-      <h2 className="text-2xl font-bold">Who to chase today</h2>
+      <h2 className="text-2xl font-bold">{t('Who to chase today')}</h2>
       <nav aria-label="Lateness" className="mt-2 flex flex-wrap gap-1">
         {['All', ...BUCKETS].map((label, i) => (
           <a key={label} href={i ? `#chase/${i - 1}` : '#chase'}
@@ -68,15 +69,16 @@ function Chase() {
               <span>{formatGhs(contact.theyOwe)}</span>
             </a>
             <span className={`text-sm ${daysLate > 0 ? 'text-margin' : 'text-muted'}`}>
-              {daysLate > 0 ? `${daysLate} days overdue` : daysLate === 0 ? 'Due today' : `Due ${date}`}
+              {daysLate > 0 ? `${daysLate} days overdue` : daysLate === 0 ? t('Due today') : `Due ${date}`}
             </span>
             <span className="flex gap-4 pt-2 underline">
-              {contact.phone && <a href={`tel:${contact.phone}`}>Call</a>}
-              <a href={`#add/${contact.id}`}>Record payment</a>
+              {contact.phone && <a href={`tel:${contact.phone}`}>{t('Call')}</a>}
+              <a href={`#add/${contact.id}`}>{t('Record payment')}</a>
             </span>
             <a className="block py-2 underline" target="_blank" rel="noreferrer"
-              href={whatsappLink(contact.phone, `Hello ${contact.name}, a friendly reminder that your balance is ${formatGhs(contact.theyOwe)}. Thank you.`)}>
-              Remind on WhatsApp
+              href={whatsappLink(contact.phone, t('Hello {name}, a friendly reminder that your balance is {amount}. Thank you.',
+                { name: contact.name, amount: formatGhs(contact.theyOwe) }))}>
+              {t('Remind on WhatsApp')}
             </a>
           </li>
         ))}
@@ -101,6 +103,13 @@ function More() {
 
   return (
     <>
+      <label className="mb-6 block font-bold">Language / Kasa
+        <select value={language()} onChange={(e) => setLanguage(e.target.value as 'en' | 'tw')}
+          className="mt-1 block w-full border border-rule bg-white p-3 font-normal">
+          <option value="en">English</option>
+          <option value="tw">Twi</option>
+        </select>
+      </label>
       <Account />
       <PinSettings />
       <Empty title="Files">

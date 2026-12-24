@@ -1,3 +1,4 @@
+import { t as translate } from './lib/i18n'
 import { useEffect } from 'react'
 import { useLedger } from './db/useLedger'
 import { useOnline } from './hooks/useOnline'
@@ -43,7 +44,7 @@ export function App() {
             aria-current={t.id === tab ? 'page' : undefined}
             className="border-t-4 border-transparent py-4 text-center text-sm aria-[current=page]:border-ink aria-[current=page]:font-bold"
           >
-            {t.label}
+            {translate(t.label)}
           </a>
         ))}
       </nav>

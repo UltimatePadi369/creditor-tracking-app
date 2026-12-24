@@ -1,3 +1,4 @@
+import fontUrl from '../assets/pdf-font.ttf?url'
 import type { Contact, Entry } from '../db/ledger'
 import { formatGhs } from './money'
 
@@ -34,6 +35,11 @@ export function documentLines(kind: DocKind, contact: Contact, entries: Entry[])
 export async function makePdf(lines: string[], name: string) {
   const { jsPDF } = await import('jspdf') // loaded only when needed
   const doc = new jsPDF()
+  // The built-in PDF fonts cannot draw ɛ or ɔ.
+  const bytes = new Uint8Array(await (await fetch(fontUrl)).arrayBuffer())
+  doc.addFileToVFS('font.ttf', Array.from(bytes, (b) => String.fromCharCode(b)).join(''))
+  doc.addFont('font.ttf', 'twi', 'normal', 'Identity-H')
+  doc.setFont('twi')
   let y = 20
   for (const line of lines) {
     for (const part of doc.splitTextToSize(line || ' ', 180) as string[]) {

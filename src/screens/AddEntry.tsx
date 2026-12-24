@@ -1,3 +1,4 @@
+import { t } from '../lib/i18n'
 import { useState, type FormEvent } from 'react'
 import { useDetailId } from '../hooks/useTab'
 import { send, useLedger } from '../db/useLedger'
@@ -29,7 +30,7 @@ export function AddEntry() {
       })
       form.reset()
       setContactId('')
-      setMessage('Saved')
+      setMessage(t('Saved'))
     } catch (error) {
       setMessage(`Not saved. ${String(error)}`)
     }
@@ -45,31 +46,31 @@ export function AddEntry() {
           ))}
         </select>
       </label>
-      <label className="block">Who
+      <label className="block">{t('Who')}
         <select value={contactId} onChange={(e) => setContactId(e.target.value)} className={field}>
-          <option value="">New person</option>
+          <option value="">{t('New person')}</option>
           {contacts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
       {!contactId && (
         <>
-          <label className="block">Name<input name="name" className={field} /></label>
-          <label className="block">Phone (optional)<input name="phone" type="tel" className={field} /></label>
+          <label className="block">{t('Name')}<input name="name" className={field} /></label>
+          <label className="block">{t('Phone (optional)')}<input name="phone" type="tel" className={field} /></label>
         </>
       )}
-      <label className="block">Amount (GHS)<input name="amount" inputMode="decimal" className={field} /></label>
+      <label className="block">{t('Amount (GHS)')}<input name="amount" inputMode="decimal" className={field} /></label>
       {direction.startsWith('payment') && (
         <label className="block">Paid by
           <select name="channel" className={field}>
-            <option value="cash">Cash</option>
+            <option value="cash">{t('Cash')}</option>
             <option value="momo">MoMo</option>
             <option value="bank">Bank</option>
           </select>
         </label>
       )}
-      <label className="block">Note (optional)<input name="note" className={field} /></label>
-      <label className="block">Promised pay date (optional)<input name="due" type="date" className={field} /></label>
-      <button className="w-full bg-ink p-4 font-bold text-white">Save entry</button>
+      <label className="block">{t('Note (optional)')}<input name="note" className={field} /></label>
+      <label className="block">{t('Promised pay date (optional)')}<input name="due" type="date" className={field} /></label>
+      <button className="w-full bg-ink p-4 font-bold text-white">{t('Save entry')}</button>
       <p role="alert">{message}</p>
     </form>
   )
