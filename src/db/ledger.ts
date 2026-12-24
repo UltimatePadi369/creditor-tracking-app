@@ -75,6 +75,33 @@ export function setLimit(db: Database, contactId: string, pesewas: number | null
   })
 }
 
+/** Adds rows from a backup that are not here yet, all or nothing. Returns entries added. */
+export function restore(db: Database, contacts: Contact[], entries: Entry[]) {
+  const now = new Date().toISOString()
+  const before = Number(db.selectValue('SELECT COUNT(*) FROM transactions'))
+  db.transaction(() => {
+    for (const c of contacts) {
+      db.exec({
+        sql: `INSERT INTO contacts (id, business_id, type, name, phone, credit_limit_pesewas,
+              created_at, updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`,
+        bind: [c.id, BUSINESS, c.type, c.name, c.phone ?? '', c.credit_limit_pesewas ?? null, now, now],
+      })
+    }
+    for (const e of entries) {
+      db.exec({
+        sql: `INSERT INTO transactions (id, client_uuid, business_id, contact_id, direction,
+              amount_pesewas, channel, note, promised_due_date, is_voided, void_reason,
+              occurred_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+              ON CONFLICT(id) DO NOTHING`,
+        bind: [e.id, e.client_uuid ?? e.id, BUSINESS, e.contact_id, e.direction, e.amount_pesewas, e.channel ?? null,
+          e.note ?? '', e.promised_due_date ?? null, e.is_voided ? 1 : 0, e.void_reason ?? null,
+          e.occurred_at, now, now],
+      })
+    }
+  })
+  return Number(db.selectValue('SELECT COUNT(*) FROM transactions')) - before
+}
+
 export function voidEntry(db: Database, id: string, reason: string) {
   db.exec({
     sql: `UPDATE transactions SET is_voided = 1, void_reason = ?, updated_at = ?,
@@ -116,7 +143,7 @@ export type Contact = {
   theyOwe: number; youOwe: number // negative means they, or you, paid ahead
 }
 export type Entry = {
-  id: string; contact_id: string; direction: Direction; amount_pesewas: number
+  id: string; client_uuid?: string; contact_id: string; direction: Direction; amount_pesewas: number
   channel: string | null; note: string; promised_due_date: string | null
   is_voided: number; void_reason: string | null; occurred_at: string
 }

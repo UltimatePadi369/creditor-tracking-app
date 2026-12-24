@@ -6,6 +6,7 @@ import { toCsv } from '../lib/csv'
 import { download } from '../lib/download'
 import { Visuals } from './Visuals'
 import { Account } from './Account'
+import { PinSettings, Restore } from './Security'
 import { chaseList } from '../lib/chase'
 import { whatsappLink } from '../lib/whatsapp'
 import { AddEntry } from './AddEntry'
@@ -101,8 +102,9 @@ function More() {
   return (
     <>
       <Account />
+      <PinSettings />
       <Empty title="Files">
-        Keep a copy of your records somewhere safe. Restoring from a copy is not built yet.
+        Keep a copy of your records somewhere safe.
       </Empty>
       <button type="button" disabled={!contacts} onClick={backup} className="mt-4 border border-ink px-4 py-3">
         Download backup
@@ -110,6 +112,7 @@ function More() {
       <button type="button" disabled={!contacts} onClick={sheet} className="mt-4 block border border-ink px-4 py-3">
         Download spreadsheet
       </button>
+      <Restore />
     </>
   )
 }
