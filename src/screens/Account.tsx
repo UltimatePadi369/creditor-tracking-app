@@ -43,7 +43,7 @@ export function Account() {
   const last = localStorage.getItem('last-synced')
 
   return (
-    <section className="mb-6">
+    <section className="card mb-4">
       <h2 className="text-2xl font-bold">Cloud backup</h2>
       {email ? (
         <>

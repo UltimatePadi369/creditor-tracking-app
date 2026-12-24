@@ -93,6 +93,8 @@ export function Ledger() {
   const id = useDetailId()
   const contact = contacts.find((c) => c.id === id)
   const [statement, setStatement] = useState(false)
+  const [search, setSearch] = useState('')
+  const found = contacts.filter((c) => `${c.name} ${c.phone}`.toLowerCase().includes(search.trim().toLowerCase()))
 
   if (contact) {
     return (
@@ -118,12 +120,23 @@ export function Ledger() {
     <>
       <h2 className="text-2xl font-bold">Ledger</h2>
       {contacts.length === 0 && <p className="mt-2 text-muted">No one yet. Use + Add to record credit.</p>}
+      {contacts.length > 0 && (
+        <input type="search" aria-label="Search by name or phone" placeholder="Search by name or phone"
+          value={search} onChange={(e) => setSearch(e.target.value)}
+          className="mt-3 w-full border border-rule bg-white p-3" />
+      )}
+      {search && found.length === 0 && <p className="mt-3 text-muted">No one matches that search.</p>}
       <ul>
-        {contacts.map((c) => (
-          <li key={c.id} className="border-b border-rule">
-            <a href={`#ledger/${c.id}`} className="block py-3">
-              <strong className="block">{c.name}</strong>
-              <span className="text-sm text-muted">{balance(c)}</span>
+        {found.map((c) => (
+          <li key={c.id} className="mt-3">
+            <a href={`#ledger/${c.id}`} className="card flex items-center gap-3">
+              <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-ink font-bold text-white">
+                {Array.from(c.name)[0]?.toUpperCase()}
+              </span>
+              <span>
+                <strong className="block">{c.name}</strong>
+                <span className="text-sm text-muted">{balance(c)}</span>
+              </span>
             </a>
           </li>
         ))}

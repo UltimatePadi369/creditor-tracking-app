@@ -5,6 +5,14 @@ import { useOnline } from './hooks/useOnline'
 import { TABS, useTab } from './hooks/useTab'
 import { Screen } from './screens/Screens'
 
+const ICONS = {
+  chase: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  ledger: 'M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm3 0v18',
+  add: 'M12 5v14M5 12h14',
+  visuals: 'M5 20V11M12 20V4M19 20v-6',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+}
+
 export function App() {
   const tab = useTab()
   const online = useOnline()
@@ -22,9 +30,9 @@ export function App() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-md border-l-2 border-margin">
-      <header className="flex items-center justify-between border-b border-rule px-5 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+      <header className="flex items-center justify-between bg-ink px-5 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white">
         <h1 className="text-lg font-bold">Credit Book</h1>
-        <p role="status" className="text-sm text-muted">
+        <p role="status" className="text-sm">
           {online ? 'Online' : 'Offline'}
         </p>
       </header>
@@ -42,9 +50,13 @@ export function App() {
             key={t.id}
             href={`#${t.id}`}
             aria-current={t.id === tab ? 'page' : undefined}
-            className="border-t-4 border-transparent py-4 text-center text-sm aria-[current=page]:border-ink aria-[current=page]:font-bold"
+            className="flex flex-col items-center gap-1 py-2 text-xs text-muted aria-[current=page]:font-bold aria-[current=page]:text-ink"
           >
-            {translate(t.label)}
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"
+              className={t.id === 'add' ? '-mt-7 size-14 rounded-full border-4 border-paper bg-ink p-2.5 text-white' : 'size-6'}>
+              <path d={ICONS[t.id]} />
+            </svg>
+            {translate(t.label).replace('+ ', '')}
           </a>
         ))}
       </nav>
