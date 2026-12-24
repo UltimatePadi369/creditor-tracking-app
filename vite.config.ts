@@ -13,7 +13,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // .wasm is the database engine; without it the app cannot open offline.
-      workbox: { globPatterns: ['**/*.{js,css,html,wasm,png,svg}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,wasm,png,svg,ttf}'] },
       includeAssets: ['favicon.svg'],
       manifest: {
         name: 'Credit Book',
