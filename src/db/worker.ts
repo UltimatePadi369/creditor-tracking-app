@@ -1,6 +1,7 @@
 // SQLite runs in a worker because browser file storage (OPFS) needs one.
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm'
 import * as ledger from './ledger'
+import type { BackupContact, BackupEntry } from '../lib/backup'
 import { merge, pendingRows, type Rows } from '../sync/merge'
 
 type Sqlite = Awaited<ReturnType<typeof sqlite3InitModule>>
@@ -33,8 +34,8 @@ function withDatabase<T>(work: (db: InstanceType<Pool['OpfsSAHPoolDb']>) => T) {
 }
 
 export type Request =
-  | { op: 'load' | 'sample' }
-  | { op: 'restore'; contacts: ledger.Contact[]; entries: ledger.Entry[] }
+  | { op: 'load' | 'sample' | 'backup' }
+  | { op: 'restore'; contacts: BackupContact[]; entries: BackupEntry[] }
   | { op: 'pending'; userId: string }
   | { op: 'merge'; sent: Rows; remote: Rows }
   | { op: 'entry'; contactId: string; name: string; phone: string; direction: ledger.Direction
@@ -47,6 +48,7 @@ self.onmessage = async ({ data }: MessageEvent<Request & { id: number }>) => {
     const reply = await withDatabase((db) => {
         const result =
         data.op === 'pending' ? pendingRows(db, data.userId)
+        : data.op === 'backup' ? ledger.exportBackup(db)
         : data.op === 'restore' ? ledger.restore(db, data.contacts, data.entries)
         : undefined
         if (data.op === 'merge') merge(db, data.sent, data.remote)

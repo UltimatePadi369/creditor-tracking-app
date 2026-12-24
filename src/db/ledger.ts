@@ -1,5 +1,6 @@
 // All SQL lives here. It runs on any SQLite handle, so tests can use an in-memory database.
 import type { Database } from '@sqlite.org/sqlite-wasm'
+import { validateBackup, type Backup, type BackupContact, type BackupEntry } from '../lib/backup'
 
 const MIGRATIONS = [
   `CREATE TABLE contacts (
@@ -75,31 +76,57 @@ export function setLimit(db: Database, contactId: string, pesewas: number | null
   })
 }
 
-/** Adds rows from a backup that are not here yet, all or nothing. Returns entries added. */
-export function restore(db: Database, contacts: Contact[], entries: Entry[]) {
+/** Includes archived contacts and metadata, not just the visible balance snapshot. */
+export function exportBackup(db: Database): Backup {
+  return {
+    format: 'credit-book', version: 1, exported_at: new Date().toISOString(),
+    contacts: db.selectObjects('SELECT id, type, name, phone, notes, credit_limit_pesewas, created_at, updated_at, deleted_at FROM contacts ORDER BY id') as BackupContact[],
+    entries: db.selectObjects('SELECT id, client_uuid, contact_id, direction, amount_pesewas, channel, note, promised_due_date, is_voided, void_reason, occurred_at, created_at, updated_at FROM transactions ORDER BY occurred_at') as BackupEntry[],
+  }
+}
+
+/** Adds missing records and carries voids forward, atomically; never rewrites amounts. */
+export function restore(db: Database, contacts: BackupContact[], entries: BackupEntry[]) {
+  validateBackup({ contacts, entries })
   const now = new Date().toISOString()
-  const before = Number(db.selectValue('SELECT COUNT(*) FROM transactions'))
+  let added = 0, voided = 0
   db.transaction(() => {
     for (const c of contacts) {
       db.exec({
-        sql: `INSERT INTO contacts (id, business_id, type, name, phone, credit_limit_pesewas,
-              created_at, updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`,
-        bind: [c.id, BUSINESS, c.type, c.name, c.phone ?? '', c.credit_limit_pesewas ?? null, now, now],
+        sql: `INSERT INTO contacts (id, business_id, type, name, phone, notes, credit_limit_pesewas,
+              created_at, updated_at, deleted_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING`,
+        bind: [c.id, BUSINESS, c.type, c.name, c.phone ?? '', c.notes ?? null, c.credit_limit_pesewas ?? null,
+          c.created_at ?? now, c.updated_at ?? now, c.deleted_at ?? null],
       })
     }
     for (const e of entries) {
+      const existing = db.selectObjects('SELECT * FROM transactions WHERE id = ? OR client_uuid = ?',
+        [e.id, e.client_uuid ?? e.id])[0] as BackupEntry | undefined
+      if (existing) {
+        if (existing.id !== e.id || existing.contact_id !== e.contact_id || existing.direction !== e.direction ||
+            existing.amount_pesewas !== e.amount_pesewas ||
+            Date.parse(existing.occurred_at) !== Date.parse(e.occurred_at) ||
+            (e.client_uuid != null && existing.client_uuid !== e.client_uuid)) {
+          throw new Error('Backup conflicts with an existing financial entry. Nothing was restored.')
+        }
+        if (e.is_voided && !existing.is_voided) {
+          voidEntry(db, e.id, e.void_reason ?? 'Voided in restored backup')
+          voided++
+        }
+        continue
+      }
       db.exec({
         sql: `INSERT INTO transactions (id, client_uuid, business_id, contact_id, direction,
               amount_pesewas, channel, note, promised_due_date, is_voided, void_reason,
-              occurred_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-              ON CONFLICT(id) DO NOTHING`,
+              occurred_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
         bind: [e.id, e.client_uuid ?? e.id, BUSINESS, e.contact_id, e.direction, e.amount_pesewas, e.channel ?? null,
           e.note ?? '', e.promised_due_date ?? null, e.is_voided ? 1 : 0, e.void_reason ?? null,
-          e.occurred_at, now, now],
+          e.occurred_at, e.created_at ?? now, e.updated_at ?? now],
       })
+      added++
     }
   })
-  return Number(db.selectValue('SELECT COUNT(*) FROM transactions')) - before
+  return { added, voided }
 }
 
 export function voidEntry(db: Database, id: string, reason: string) {
