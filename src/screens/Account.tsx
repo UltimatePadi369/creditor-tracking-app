@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase, syncNow } from '../sync/cloud'
+import { useBackupStatus } from '../sync/status'
 
 const field = 'mt-1 block w-full border border-rule bg-white p-3'
 
@@ -7,6 +8,7 @@ export function Account() {
   const [email, setEmail] = useState<string>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const backup = useBackupStatus()
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setEmail(session?.user.email))
@@ -14,15 +16,9 @@ export function Account() {
   }, [])
 
   async function sync() {
-    setBusy(true)
-    setMessage('Syncing…')
-    try {
-      await syncNow()
-      setMessage('Synced')
-    } catch (error) {
-      setMessage(`Not synced. ${(error as Error).message}`)
-    }
-    setBusy(false)
+    setMessage('')
+    // The result, including any error, is shown from the shared backup status.
+    await syncNow().catch(() => {})
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -50,7 +46,9 @@ export function Account() {
           <p className="mt-2">Signed in as {email}</p>
           <p className="text-sm text-muted">Last synced: {last ? new Date(last).toLocaleString('en-GB') : 'never'}</p>
           <div className="mt-3 flex gap-4">
-            <button type="button" disabled={busy} onClick={sync} className="bg-ink px-4 py-3 text-white">Sync now</button>
+            <button type="button" disabled={backup.state === 'syncing'} onClick={sync} className="bg-ink px-4 py-3 text-white">
+              {backup.state === 'syncing' ? 'Backing up…' : backup.state === 'failed' ? 'Retry backup' : 'Sync now'}
+            </button>
             <button type="button" onClick={() => supabase.auth.signOut()} className="underline">Sign out</button>
           </div>
           <p className="mt-2 text-sm text-muted">Signing out leaves the records on this phone.</p>
@@ -65,7 +63,10 @@ export function Account() {
           </div>
         </form>
       )}
-      <p role="status" className="mt-2">{message}</p>
+      <p role="status" className="mt-2">
+        {message || (backup.state === 'done' ? 'Synced'
+          : backup.state === 'failed' ? `Not backed up. Your records are still on this phone. ${backup.error}` : '')}
+      </p>
     </section>
   )
 }
