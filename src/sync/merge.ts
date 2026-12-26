@@ -55,3 +55,16 @@ export function merge(db: Database, sent: Rows, remote: Rows) {
     }
   })
 }
+
+/** Chooses what may be written to the cloud, so an old backup cannot undo newer work. */
+export function toUpload(sent: Rows, cloudContacts: Row[]) {
+  const time = (row: Row) => Date.parse(String(row.updated_at))
+  const cloud = new Map(cloudContacts.map((c) => [c.id, time(c)]))
+  return {
+    // A contact that is newer in the cloud is left alone, and then downloaded.
+    contacts: sent.contacts.filter((c) => !((cloud.get(c.id) ?? 0) > time(c))),
+    // Only added if missing: the cloud copy may already be voided.
+    added: sent.transactions.filter((t) => !t.is_voided),
+    voided: sent.transactions.filter((t) => t.is_voided),
+  }
+}

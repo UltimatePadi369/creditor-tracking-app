@@ -2,7 +2,7 @@
 import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm'
 import { describe, expect, it } from 'vitest'
 import { addContact, addEntry, migrate, snapshot, voidEntry } from '../db/ledger'
-import { merge, pendingRows, type Rows } from './merge'
+import { merge, pendingRows, toUpload, type Rows } from './merge'
 
 async function phone() {
   const sqlite3 = await sqlite3InitModule()
@@ -40,5 +40,18 @@ describe('sync', () => {
     const db = await phone()
     pendingRows(db, 'user-1')
     expect(() => pendingRows(db, 'user-2')).toThrow('different account')
+  })
+})
+
+describe('toUpload', () => {
+  it('cannot un-void an entry or replace a newer contact', () => {
+    const sent = {
+      contacts: [{ id: 'c', updated_at: '2026-12-01T00:00:00.000Z' }],
+      transactions: [{ id: 'a', is_voided: 0 }, { id: 'b', is_voided: 1 }],
+    }
+    const upload = toUpload(sent, [{ id: 'c', updated_at: '2026-12-02T00:00:00+00:00' }])
+    expect(upload.contacts).toEqual([])
+    expect(upload.added.map((t) => t.id)).toEqual(['a'])
+    expect(upload.voided.map((t) => t.id)).toEqual(['b'])
   })
 })
