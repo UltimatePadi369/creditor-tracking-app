@@ -1,6 +1,7 @@
 import { t as translate } from './lib/i18n'
 import { useEffect } from 'react'
 import { useLedger } from './db/useLedger'
+import { useBackupStatus } from './sync/status'
 import { useOnline } from './hooks/useOnline'
 import { TABS, useTab } from './hooks/useTab'
 import { Screen } from './screens/Screens'
@@ -18,7 +19,12 @@ export function App() {
   const online = useOnline()
   const { entries, contacts } = useLedger()
   // Syncs at start, on reconnecting and after changes. A failure is retried next time.
-  const changes = `${contacts?.length}-${entries?.length}-${entries?.filter((e) => e.is_voided).length}`
+  const changes = JSON.stringify([
+    contacts?.map((c) => [c.id, c.credit_limit_pesewas]),
+    entries?.length,
+    entries?.filter((e) => e.is_voided).length,
+  ])
+  const backup = useBackupStatus()
   useEffect(() => {
     if (!online || !contacts) return
     const timer = setTimeout(() => {
@@ -32,9 +38,10 @@ export function App() {
     <div className="mx-auto min-h-dvh max-w-md border-l-2 border-margin">
       <header className="flex items-center justify-between bg-ink px-5 pb-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white">
         <h1 className="text-lg font-bold">Credit Book</h1>
-        <p role="status" className="text-sm">
-          {online ? 'Online' : 'Offline'}
-        </p>
+        <div className="flex items-center gap-3 text-sm">
+          {backup.state === 'failed' && <a href="#more" className="underline">Backup failed</a>}
+          <p role="status">{online ? 'Online' : 'Offline'}</p>
+        </div>
       </header>
 
       <main className="px-5 pb-28 pt-5">
