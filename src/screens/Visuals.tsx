@@ -8,7 +8,7 @@ const RANGES = [[7, '7 days'], [30, '30 days'], [90, '90 days'], [0, 'All time']
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-6">
+    <section className="card mt-4">
       <h3 className="mb-2 font-bold">{title}</h3>
       {children}
     </section>
@@ -17,8 +17,8 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 function Bar({ share, colour }: { share: number; colour: string }) {
   return (
-    <span className="block h-2 bg-rule/40">
-      <span className={`block h-2 ${colour}`} style={{ width: `${Math.min(share, 1) * 100}%` }} />
+    <span className="mt-1 block h-3 overflow-hidden rounded-full bg-rule/40">
+      <span className={`block h-3 rounded-full ${colour}`} style={{ width: `${Math.min(share, 1) * 100}%` }} />
     </span>
   )
 }
@@ -59,7 +59,7 @@ export function Visuals() {
       <div className="mt-3 grid grid-cols-4 gap-1">
         {RANGES.map(([value, label]) => (
           <button key={value} type="button" aria-pressed={days === value} onClick={() => setDays(value)}
-            className="border border-ink py-2 text-sm aria-pressed:bg-ink aria-pressed:text-white">
+            className="border border-ink bg-white py-2 text-sm aria-pressed:bg-ink aria-pressed:text-white">
             {label}
           </button>
         ))}
@@ -76,9 +76,9 @@ export function Visuals() {
             : `You collected ${formatGhs(-gap)} more than you lent.`}
         </p>
         <p className="text-sm"><span className="text-margin">■</span> Given <span className="text-got">■</span> Collected</p>
-        {periods.map((p) => (
+        {periods.filter((p) => p.given || p.collected).map((p) => (
           <div key={p.from} className="mt-2 text-sm">
-            <span>From {p.from}: {formatGhs(p.given)} / {formatGhs(p.collected)}</span>
+            <span>From {new Date(p.from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: {formatGhs(p.given)} / {formatGhs(p.collected)}</span>
             <Bar share={p.given / peak} colour="bg-margin" />
             <Bar share={p.collected / peak} colour="bg-got" />
           </div>
@@ -89,7 +89,7 @@ export function Visuals() {
         {BUCKETS.map((label, i) => {
           const amount = due.filter((d) => bucketOf(d.daysLate) === i).reduce((s, d) => s + d.contact.theyOwe, 0)
           return (
-            <a key={label} href={`#chase/${i}`} className="block py-1 text-sm">
+            <a key={label} href={`#chase/${i}`} className="block min-h-11 py-2 text-sm">
               <span className="flex justify-between underline"><span>{label}</span><span>{formatGhs(amount)}</span></span>
               <Bar share={owed ? amount / owed : 0} colour="bg-ink" />
             </a>
@@ -101,9 +101,9 @@ export function Visuals() {
         {top.length === 0 && <p className="text-muted">Nobody owes you.</p>}
         {top.map(({ contact }) => {
           const used = contact.credit_limit_pesewas ? contact.theyOwe / contact.credit_limit_pesewas : null
-          const colour = used === null ? 'bg-ink' : used >= 1 ? 'bg-margin' : used >= 0.7 ? 'bg-amber-500' : 'bg-got'
+          const colour = used === null ? 'bg-ink' : used >= 1 ? 'bg-margin' : used >= 0.7 ? 'bg-warn' : 'bg-got'
           return (
-            <a key={contact.id} href={`#ledger/${contact.id}`} className="block py-1 text-sm">
+            <a key={contact.id} href={`#ledger/${contact.id}`} className="block min-h-11 py-2 text-sm">
               <span className="flex justify-between"><span>{contact.name}</span><span>{formatGhs(contact.theyOwe)}</span></span>
               <span className="text-muted">{used === null ? 'No credit limit set' : `${Math.round(used * 100)}% of limit`}</span>
               <Bar share={used ?? contact.theyOwe / top[0].contact.theyOwe} colour={colour} />
@@ -129,7 +129,7 @@ export function Visuals() {
       <Card title="What you owe">
         <p>{formatGhs(totals?.youOwe ?? 0)}</p>
         {suppliers.map((c) => (
-          <a key={c.id} href={`#ledger/${c.id}`} className="block py-1 text-sm underline">
+          <a key={c.id} href={`#ledger/${c.id}`} className="flex min-h-11 items-center text-sm underline">
             {c.name}: {formatGhs(c.youOwe)}
           </a>
         ))}

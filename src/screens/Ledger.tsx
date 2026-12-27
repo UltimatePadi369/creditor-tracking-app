@@ -32,7 +32,7 @@ function Limit({ contact }: { contact: Contact }) {
         <input inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)}
           className="ml-2 w-28 border border-rule p-2" />
       </label>
-      <button type="button" onClick={save} className="ml-2 underline">Save</button>
+      <button type="button" onClick={save} className="chip ml-2">Save</button>
       <p role="alert" className="text-sm">{message}</p>
     </div>
   )
@@ -45,7 +45,7 @@ function Row({ entry, contact }: { entry: Entry; contact: Contact }) {
   const [preview, setPreview] = useState(false)
   const [reason, setReason] = useState('')
   return (
-    <li className="border-b border-rule py-3">
+    <li className="card mt-3">
       <div className={entry.is_voided ? 'text-muted line-through' : ''}>
         <span className="flex justify-between">
           <span>{LABELS[entry.direction]}</span>
@@ -70,17 +70,17 @@ function Row({ entry, contact }: { entry: Entry; contact: Contact }) {
           <button type="button" onClick={() => setVoiding(false)}>Cancel</button>
         </span>
       ) : (
-        <span className="flex gap-4 py-2 text-sm underline">
+        <span className="flex flex-wrap gap-2 pt-3">
           {confirm && (
-            <a target="_blank" rel="noreferrer" href={whatsappLink(contact.phone,
+            <a className="chip chip-main" target="_blank" rel="noreferrer" href={whatsappLink(contact.phone,
               t(paid ? 'Hello {name}, we received your payment of {amount}. Thank you.'
                 : 'Hello {name}, we recorded credit of {amount}. Thank you.',
                 { name: contact.name, amount: formatGhs(entry.amount_pesewas) }))}>
               Send confirmation
             </a>
           )}
-          <button type="button" onClick={() => setPreview(true)} className="underline">Receipt</button>
-          <button type="button" onClick={() => setVoiding(true)} className="underline">{t('Void')}</button>
+          <button type="button" onClick={() => setPreview(true)} className="chip">Receipt</button>
+          <button type="button" onClick={() => setVoiding(true)} className="chip !border-margin text-margin">{t('Void')}</button>
         </span>
       )}
       {preview && <Preview kind="Receipt" contact={contact} entries={[entry]} onClose={() => setPreview(false)} />}
@@ -99,7 +99,7 @@ export function Ledger() {
   if (contact) {
     return (
       <>
-        <a href="#ledger" className="underline">Back</a>
+        <a href="#ledger" className="chip">← Back</a>
         <h2 className="mt-2 text-2xl font-bold">{contact.name}</h2>
         <p className="text-muted">{contact.phone}</p>
         <p className="my-2 font-bold">{balance(contact)}</p>
